@@ -35,21 +35,9 @@ def applyGitIgnore(folderPath):
         print("Error: Folder is not a Git repository.")
         return False
 
-    # Remove tracked files from the Git index without deleting them.
+    # Stage additions, modifications, and deletions.
     result = subprocess.run(
-        ["git", "rm", "-r", "--cached", "--ignore-unmatch", "."],
-        cwd=folder,
-        capture_output=True,
-        text=True
-    )
-
-    if result.returncode != 0:
-        print("Error updating Git index:", result.stderr)
-        return False
-
-    # Re-add files while respecting .gitignore.
-    result = subprocess.run(
-        ["git", "add", "."],
+        ["git", "add", "-A"],
         cwd=folder,
         capture_output=True,
         text=True
@@ -58,6 +46,34 @@ def applyGitIgnore(folderPath):
     if result.returncode != 0:
         print("Error adding files:", result.stderr)
         return False
+
+    # Identify tracked files that now match .gitignore.
+    result = subprocess.run(
+        ["git", "ls-files", "-ci", "--exclude-standard", "-z"],
+        cwd=folder,
+        capture_output=True
+    )
+
+    if result.returncode != 0:
+        print("Error checking ignored files:", result.stderr.decode(errors="replace"))
+        return False
+
+    ignored_files = [
+        path for path in result.stdout.split(b"\0") if path
+    ]
+
+    if ignored_files:
+        result = subprocess.run(
+            ["git", "rm", "-f", "--cached", "--ignore-unmatch", "--",
+             *[p.decode("utf-8", errors="surrogateescape") for p in ignored_files]],
+            cwd=folder,
+            capture_output=True,
+            text=True
+        )
+
+        if result.returncode != 0:
+            print("Error updating Git index:", result.stderr)
+            return False
 
     return True
 
