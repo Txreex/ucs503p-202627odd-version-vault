@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import UserNotifications
 
 class AppDelegate: NSObject, NSApplicationDelegate {
 
@@ -26,7 +27,15 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         print("VERSIONVAULT APP")
         print("STARTED")
         print("================================")
-
+        UNUserNotificationCenter.current().requestAuthorization(
+            options: [.alert, .sound, .badge]
+        ) { granted, error in
+            if let error = error {
+                print("Notification permission error: \(error.localizedDescription)")
+            } else {
+                print("Notification permission granted: \(granted)")
+            }
+        }
         startRequestWatcher()
     }
 
@@ -529,6 +538,31 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             )
         }
     }
+    // =========================================================
+    // SHOW NOTIFICATION
+    // =========================================================
+
+    private func showNotification(
+        title: String,
+        message: String
+    ) {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = message
+        content.sound = .default
+
+        let request = UNNotificationRequest(
+            identifier: UUID().uuidString,
+            content: content,
+            trigger: nil
+        )
+
+        UNUserNotificationCenter.current().add(request) { error in
+            if let error = error {
+                print("Notification error: \(error.localizedDescription)")
+            }
+        }
+    }
 
     // =========================================================
     // RUN CLI
@@ -555,6 +589,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         print("Output:")
         print(result.output)
+        let succeeded = result.exitCode == 0
+
+        let title = succeeded
+            ? "VersionVault — Success"
+            : "VersionVault — Failed"
+
+        let message = result.output
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+
+        showNotification(
+            title: title,
+            message: message.isEmpty
+                ? (succeeded
+                    ? "Operation completed successfully."
+                    : "Operation failed.")
+                : message
+        )
 
         print("================================")
     }
