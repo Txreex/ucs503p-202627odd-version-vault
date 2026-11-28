@@ -176,6 +176,35 @@ Folder Commands:
 
 ---
 
+## Installing the macOS Finder Application
+
+The `install.sh` script installs the VersionVault CLI only.
+The Finder application requires a separate installation.
+
+1. Open `VersionVaultLauncher/VersionVaultLauncher.xcodeproj` in Xcode.
+2. Select the `VersionVaultLauncher` scheme and the `My Mac` destination.
+3. Under **Signing & Capabilities**, select your Apple development team for
+   both the application and Finder extension targets.
+4. Ensure both targets use the same App Group entitlement.
+   The `VersionVaultAppGroup` value in their Info.plist files must match
+   the signed App Group identifier.
+5. Build the application using **Command+B**.
+6. Locate `VersionVaultLauncher.app` in Xcode's build products.
+7. Copy the built application to `/Applications/VersionVaultLauncher.app`.
+8. Enable the VersionVault Finder extension in macOS Extensions settings
+   if it is not already enabled.
+9. Restart Finder using `killall Finder`.
+
+The Finder extension communicates with the application through their
+shared App Group container. Finder actions automatically launch the
+installed application in the background when necessary.
+
+**Important:** The automatic launcher expects the application at
+`/Applications/VersionVaultLauncher.app`. Installing it elsewhere may
+prevent automatic background launching.
+
+---
+
 # Running the Finder Extension
 
 Open:
